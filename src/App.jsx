@@ -1,5 +1,12 @@
 
 import { useEffect, useState } from 'react'
+import {
+  Routes,
+  Route,
+  Navigate,
+  useNavigate,
+  useLocation
+} from 'react-router'
 
 import Header from './components/Header.jsx'
 import VendorCard from './components/VendorCard.jsx'
@@ -7,33 +14,56 @@ import MenuList from './components/MenuList.jsx'
 import CartPage from './components/CartPage.jsx'
 import Footer from './components/Footer.jsx'
 import OrderHistory from './components/OrderHistory.jsx'
+import ProtectedRoute from './components/ProtectedRoute.jsx'
 import { Loading, ErrorMessage } from './components/Status.jsx'
 import { useLocalStorage } from './hooks/useLocalStorage.js'
+import { useAuth } from './hooks/useAuth.js'
+
+import LoginPage from './pages/LoginPage.jsx'
+import RegisterPage from './pages/RegisterPage.jsx'
+
+import './App.css'
+import RecentlyViewed from './components/RecentlyViewed.jsx'
+import { useRecentlyViewed } from './hooks/useRecentlyViewed.js'
 
 function App() {
+  const { user } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+  
+  const {
+  recentItems,
+  addRecentlyViewed
+} = useRecentlyViewed(user?.uid)
 
-  // Store application data
+  // Application data
   const [vendors, setVendors] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [reloadKey, setReloadKey] = useState(0)
 
-  const [selectedVendorId, setSelectedVendorId] = useState(null)
+  const [selectedVendorId, setSelectedVendorId] =
+    useState(null)
+
   const [cart, setCart] = useState([])
-  const [view, setView] = useState('menu')
   const [lastOrder, setLastOrder] = useState(null)
 
-  // Save order history in localStorage
-  const [orders, setOrders] = useLocalStorage('campuseats-orders', [])
+  // Order history
+  const [orders, setOrders] = useLocalStorage(
+    'campuseats-orders',
+    []
+  )
 
-  // Fetch vendors from JSON
+  // Fetch vendors
   useEffect(() => {
     const controller = new AbortController()
 
     setLoading(true)
     setError(null)
 
-    fetch('/api/vendors.json', { signal: controller.signal })
+    fetch('/api/vendors.json', {
+      signal: controller.signal
+    })
       .then((res) => {
         if (!res.ok) {
           throw new Error(`HTTP ${res.status}`)
@@ -90,7 +120,7 @@ function App() {
     })
   }
 
-  // Increase or decrease quantity
+  // Change item quantity
   function handleChangeQty(itemId, delta) {
     setCart((prev) =>
       prev
@@ -103,23 +133,29 @@ function App() {
     )
   }
 
-  // Remove item from cart
+  // Remove item
   function handleRemove(itemId) {
     setCart((prev) =>
       prev.filter((line) => line.item.id !== itemId)
     )
   }
 
-  // Calculate total cart quantity
+  // Calculate cart quantity
   const cartCount = cart.reduce(
     (sum, line) => sum + line.qty,
     0
   )
 
-  // Place order and save order history
+  // Place order
   function handlePlaceOrder(details) {
+    if (!user) {
+      navigate('/login')
+      return
+    }
+
     const total = cart.reduce(
-      (sum, line) => sum + line.item.price * line.qty,
+      (sum, line) =>
+        sum + line.item.price * line.qty,
       0
     )
 
@@ -127,6 +163,7 @@ function App() {
       id: `ord-${Date.now()}`,
       createdAt: new Date().toISOString(),
       ...details,
+      studentUid: user.uid,
       lines: cart.map((line) => ({
         ...line,
         item: { ...line.item }
@@ -134,70 +171,26 @@ function App() {
       total
     }
 
-    // Save completed order
     setOrders((prev) => [order, ...prev])
-
-    // Display order confirmation
     setLastOrder(order)
-
-    // Clear cart
     setCart([])
 
-    // Navigate to confirmation page
-    setView('done')
+    navigate('/done')
   }
 
-  // Display the correct page
-  let content
+  // Show only current student's orders
+  const myOrders = orders.filter(
+    (order) => order.studentUid === user?.uid
+  )
 
-  if (view === 'history') {
-    content = <OrderHistory orders={orders} />
+  // Vendor and menu page
+  let menuContent
 
-  } else if (view === 'cart') {
-    content = (
-      <CartPage
-        cart={cart}
-        onChangeQty={handleChangeQty}
-        onRemove={handleRemove}
-        onPlaceOrder={handlePlaceOrder}
-      />
-    )
-
-  } else if (view === 'done') {
-    content = (
-      <section className="card">
-        <h2>Order placed!</h2>
-
-        <p>
-          Thank you, {lastOrder?.name}.
-        </p>
-
-        <p>
-          Pickup time: {lastOrder?.pickupTime}
-        </p>
-
-        <p>
-          Mahallah: {lastOrder?.mahallah}
-        </p>
-
-        <p>
-          Total: RM {lastOrder?.total.toFixed(2)}
-        </p>
-
-        <button
-          className="btn"
-          onClick={() => setView('menu')}
-        >
-          Back to menus
-        </button>
-      </section>
-    )
-
-  } else if (loading) {
-    content = <Loading />
+  if (loading) {
+    menuContent = <Loading />
 
   } else if (error) {
-    content = (
+    menuContent = (
       <ErrorMessage
         message={error}
         onRetry={() => {
@@ -209,7 +202,7 @@ function App() {
     )
 
   } else {
-    content = (
+    menuContent = (
       <>
         <section>
           <h2 className="section-title">
@@ -221,7 +214,9 @@ function App() {
               <VendorCard
                 key={vendor.id}
                 vendor={vendor}
-                isSelected={vendor.id === selectedVendorId}
+                isSelected={
+                  vendor.id === selectedVendorId
+                }
                 onSelect={setSelectedVendorId}
               />
             ))}
@@ -237,24 +232,136 @@ function App() {
             <MenuList
               items={selectedVendor.menu}
               onAdd={handleAddToCart}
+              onView={addRecentlyViewed}
             />
           </section>
+        )}
+         {user && (
+          <RecentlyViewed items={recentItems} />
         )}
       </>
     )
   }
 
+  // Redirect after successful login
+  function handleAuthSuccess() {
+    navigate(location.state?.from || '/', {
+      replace: true
+    })
+  }
+
   return (
     <>
-      <Header
-        cartCount={cartCount}
-        onShowMenu={() => setView('menu')}
-        onShowCart={() => setView('cart')}
-        onShowHistory={() => setView('history')}
-      />
+      <Header cartCount={cartCount} />
 
       <main className="container">
-        {content}
+        <Routes>
+
+          {/* Public pages */}
+
+          <Route
+            path="/"
+            element={menuContent}
+          />
+
+          <Route
+            path="/login"
+            element={
+              <LoginPage
+                onSuccess={handleAuthSuccess}
+                onShowRegister={() =>
+                  navigate('/register', {
+                    state: location.state
+                  })
+                }
+              />
+            }
+          />
+
+          <Route
+            path="/register"
+            element={
+              <RegisterPage
+                onSuccess={handleAuthSuccess}
+                onShowLogin={() =>
+                  navigate('/login', {
+                    state: location.state
+                  })
+                }
+              />
+            }
+          />
+
+          {/* Protected pages */}
+
+          <Route element={<ProtectedRoute />}>
+
+            <Route
+              path="/cart"
+              element={
+                <CartPage
+                  cart={cart}
+                  onChangeQty={handleChangeQty}
+                  onRemove={handleRemove}
+                  onPlaceOrder={handlePlaceOrder}
+                />
+              }
+            />
+
+            <Route
+              path="/orders"
+              element={
+                <OrderHistory orders={myOrders} />
+              }
+            />
+
+            <Route
+              path="/done"
+              element={
+                lastOrder &&
+                lastOrder.studentUid === user?.uid ? (
+                  <section className="card">
+                    <h2>Order placed!</h2>
+
+                    <p>
+                      Thank you, {lastOrder.name}.
+                    </p>
+
+                    <p>
+                      Pickup time: {lastOrder.pickupTime}
+                    </p>
+
+                    <p>
+                      Mahallah: {lastOrder.mahallah}
+                    </p>
+
+                    <p>
+                      Total: RM {lastOrder.total.toFixed(2)}
+                    </p>
+
+                    <button
+                      className="btn"
+                      onClick={() => navigate('/')}
+                    >
+                      Back to menus
+                    </button>
+                  </section>
+                ) : (
+                  <Navigate to="/orders" replace />
+                )
+              }
+            />
+
+          </Route>
+
+          {/* Unknown pages */}
+
+          <Route
+            path="*"
+            element={<Navigate to="/" replace />}
+          />
+
+        </Routes>
       </main>
 
       <Footer />

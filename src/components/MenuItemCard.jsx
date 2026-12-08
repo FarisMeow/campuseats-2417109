@@ -1,5 +1,4 @@
-
-function MenuItemCard({ item, onAdd }) {
+function MenuItemCard({ item, onAdd, onView }) {
   return (
     <article className="card menu-card">
       <div className="thumb" aria-hidden="true">
@@ -12,7 +11,23 @@ function MenuItemCard({ item, onAdd }) {
 
       <p className="muted">{item.description}</p>
 
-      <p className="price">RM {item.price.toFixed(2)}</p>
+      <p className="price">
+        RM {item.price.toFixed(2)}
+      </p>
+
+      <button
+        className="btn"
+        type="button"
+        onClick={() => {
+          onView?.(item)
+
+          alert(
+            `${item.name}\n\n${item.description}\n\nPrice: RM ${item.price.toFixed(2)}`
+          )
+        }}
+      >
+        View Details
+      </button>
 
       <button
         className="btn"
