@@ -1,9 +1,12 @@
-
 import MenuItemCard from './MenuItemCard.jsx'
 
-function MenuList({ items, onAdd }) {
+function MenuList({ items, onAdd, onView }) {
   if (items.length === 0) {
-    return <p className="muted">No items on this menu yet.</p>
+    return (
+      <p className="muted">
+        No items on this menu yet.
+      </p>
+    )
   }
 
   return (
@@ -13,6 +16,7 @@ function MenuList({ items, onAdd }) {
           key={item.id}
           item={item}
           onAdd={onAdd}
+          onView={onView}
         />
       ))}
     </div>
