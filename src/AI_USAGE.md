@@ -59,3 +59,34 @@ The AI initially retained a cart implementation that identified food items using
 ### What I Learned
 
 I learned how Firestore supports Create, Read, Update and Delete operations. I also learned how onSnapshot() provides real-time updates without manually refreshing the application. Separating Firestore operations into service files makes the application easier to maintain. I understand that AI-generated code must be reviewed, adapted and tested before it is used in an application.
+
+## Week 7 – AI Usage Log
+
+**AI Tool Used:** ChatGPT
+
+### Purpose of AI Assistance
+
+I used ChatGPT to assist with the development of the CampusEats application during Week 7. The assistance focused on implementing user roles, administrator approval, vendor dashboards, Firestore security rules and protection of the Recently Viewed personal feature.
+
+### Questions and Assistance Requested
+
+- Implementing student, vendor and administrator roles.
+- Creating role-based navigation and protected routes.
+- Developing the vendor application and approval process.
+- Implementing vendor menu and order management.
+- Understanding and implementing Firestore security rules.
+- Troubleshooting blank screens and permission-denied errors.
+- Protecting Recently Viewed data using account ownership.
+- Preparing documentation and GitHub submission.
+
+### Suggestions Kept or Changed
+
+I retained the suggested role-based access control, vendor dashboard functionality and Firestore ownership checks. I adapted the suggested code to match my existing CampusEats project structure. I also retained the maximum limit of five items for the Recently Viewed feature. The optional menu photo functionality was not implemented.
+
+### AI Mistake and Correction
+
+One issue encountered while following AI-assisted instructions was the incorrect placement of the role variable in AuthProvider.jsx. This caused a ReferenceError and prevented the application from rendering. The problem was corrected by ensuring that the role variable was initialized before it was accessed.
+
+### Learning Outcome
+
+Through this lab, I learned how Firebase Authentication and Firestore Security Rules work together to protect application data. I also learned that hiding interface elements is not sufficient to enforce security. Database permissions must be implemented and tested separately.

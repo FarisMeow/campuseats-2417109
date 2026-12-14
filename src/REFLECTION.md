@@ -19,3 +19,44 @@ This listener allows the recently viewed list to update automatically across dif
 ### Bug Encountered During Development
 
 During Phase 4, I encountered an error in App.jsx after replacing the existing order placement function. The problem occurred because part of the old localStorage order placement code remained underneath the new Firestore function. This caused undefined variables and an extra closing bracket. I resolved the problem by removing the duplicate code and keeping only the new asynchronous handlePlaceOrder() function. From this experience, I learned to check the complete function structure when replacing existing code.
+## Week 7 – Roles, Security Rules and Cloud Storage
+
+### Question 1: Explain one Firestore security rule line by line.
+
+```javascript
+match /menu/{itemId} {
+  allow read: if true;
+  allow write: if isAdmin()
+    || ownsVendor(vendorId);
+}
+```
+
+The match statement identifies the menu documents belonging to a particular vendor. The `allow read: if true` statement allows users to view the food menu. The `allow write` statement restricts modifications to administrators and authorized vendor owners. The `isAdmin()` function checks whether the authenticated user has the admin role. The `ownsVendor(vendorId)` function checks whether the authenticated user is the approved owner of the vendor. Students and unauthorized vendors cannot modify the menu because they do not satisfy these conditions.
+
+### Question 2: Who can read and write each Firestore collection?
+
+| Collection | Read permission | Write permission |
+|---|---|---|
+| users | Account owner and admin | Users can create their own student profile and update permitted fields. Admins can update profiles and roles. |
+| vendors | Everyone for approved vendors, the owner for their own vendor, and admins | Students can submit their own vendor applications. Admins manage approvals, while approved vendors can update permitted shop fields. |
+| menu | Everyone | Admins and authorized vendor owners |
+| orders | Order owner, assigned vendor owner and admin | Users can create their own orders. Vendors can update order status, while students can change pickup time or cancel their own Received orders. |
+| recent | Account owner only | Account owner only, with a maximum of five recently viewed items |
+
+The Firestore security rules control access according to authentication, ownership and user roles. Each collection has different permissions depending on its purpose. Students cannot promote themselves to administrators or modify vendor menus. Vendors are restricted to managing their authorized shops and orders. The Recently Viewed collection is protected so that users cannot access another user's viewing history.
+
+### Question 3: Why is hiding vendor buttons in React not enough?
+
+Hiding vendor buttons in React only prevents students from accessing certain functions through the normal user interface. It does not prevent someone from attempting to send requests directly to Firestore. A user could use the browser developer tools to attempt to modify a menu item without clicking any button. Firestore Security Rules provide the actual protection by checking every database request. The rules verify the user's identity, role and ownership before allowing an operation. Unauthorized requests are rejected with a permission-denied error.
+
+### Personal Feature – Recently Viewed
+
+My matric number ends with the digit 9, so my personal feature is Recently Viewed. The feature stores up to five recently viewed food items in the Firestore document `recent/{uid}`. During Week 7, security rules were introduced to ensure that only the account owner can read, create, update or delete their recently viewed data. This protects the user's viewing history from unauthorized access. The security rule also prevents the document from storing more than five items.
+
+### Problems Encountered and Solutions
+
+During development, I encountered a blank screen caused by accessing the role variable before it was initialized in AuthProvider.jsx. I corrected the variable initialization order to resolve the problem.
+
+I also encountered a Firestore permission-denied error because the users collection rule was incorrectly nested inside the vendors collection rule. I corrected the rule structure by moving the users collection rule to the appropriate level.
+
+The optional menu photo feature was skipped because it was not required for the Week 7 assessment.
