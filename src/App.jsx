@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react'
 import {
   Routes,
@@ -16,90 +15,71 @@ import Footer from './components/Footer.jsx'
 import OrderHistory from './components/OrderHistory.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
 import { Loading, ErrorMessage } from './components/Status.jsx'
-import { useLocalStorage } from './hooks/useLocalStorage.js'
 import { useAuth } from './hooks/useAuth.js'
 
 import LoginPage from './pages/LoginPage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
 
 import './App.css'
+
 import RecentlyViewed from './components/RecentlyViewed.jsx'
 import { useRecentlyViewed } from './hooks/useRecentlyViewed.js'
+import SeedPage from './pages/SeedPage.jsx'
+import { useVendors } from './hooks/useVendors.js'
+import { useVendor } from './hooks/useVendor.js'
+import { placeOrders } from './services/orders.js'
+import { useOrders } from './hooks/useOrders.js'
 
 function App() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  
-  const {
+
+  // Recently viewed items
+const {
   recentItems,
+  recentError,
   addRecentlyViewed
 } = useRecentlyViewed(user?.uid)
 
-  // Application data
-  const [vendors, setVendors] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
-  const [reloadKey, setReloadKey] = useState(0)
+  // Retrieve vendors from Firestore
+  const {
+    vendors,
+    loading,
+    error,
+    reload
+  } = useVendors()
 
   const [selectedVendorId, setSelectedVendorId] =
     useState(null)
 
   const [cart, setCart] = useState([])
   const [lastOrder, setLastOrder] = useState(null)
+  const [placingOrder, setPlacingOrder] = useState(false)
 
-  // Order history
-  const [orders, setOrders] = useLocalStorage(
-    'campuseats-orders',
-    []
-  )
+  // Retrieve order history from Firestore
+  const {
+    orders: myOrders,
+    loading: ordersLoading,
+    error: ordersError
+  } = useOrders(user?.uid)
 
-  // Fetch vendors
+  // Automatically select a valid vendor
   useEffect(() => {
-    const controller = new AbortController()
+    setSelectedVendorId((current) =>
+      vendors.some((v) => v.id === current)
+        ? current
+        : vendors[0]?.id ?? null
+    )
+  }, [vendors])
 
-    setLoading(true)
-    setError(null)
-
-    fetch('/api/vendors.json', {
-      signal: controller.signal
-    })
-      .then((res) => {
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`)
-        }
-
-        return res.json()
-      })
-      .then((data) => {
-        if (controller.signal.aborted) return
-
-        setVendors(data)
-
-        setSelectedVendorId((current) =>
-          data.some((v) => v.id === current)
-            ? current
-            : data[0]?.id ?? null
-        )
-      })
-      .catch((err) => {
-        if (err.name !== 'AbortError') {
-          setError(err.message)
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) {
-          setLoading(false)
-        }
-      })
-
-    return () => controller.abort()
-  }, [reloadKey])
-
-  // Find selected vendor
-  const selectedVendor = vendors.find(
-    (v) => v.id === selectedVendorId
-  )
+  // Retrieve selected vendor and menu
+  const {
+    vendor: selectedVendor,
+    menu,
+    loading: menuLoading,
+    error: menuError
+  } = useVendor(selectedVendorId)
 
   // Add item to cart
   function handleAddToCart(item) {
@@ -133,7 +113,7 @@ function App() {
     )
   }
 
-  // Remove item
+  // Remove item from cart
   function handleRemove(itemId) {
     setCart((prev) =>
       prev.filter((line) => line.item.id !== itemId)
@@ -146,42 +126,61 @@ function App() {
     0
   )
 
-  // Place order
-  function handlePlaceOrder(details) {
+  // Place order in Firestore
+  async function handlePlaceOrder(details) {
     if (!user) {
       navigate('/login')
       return
     }
 
-    const total = cart.reduce(
-      (sum, line) =>
-        sum + line.item.price * line.qty,
-      0
-    )
+    if (cart.length === 0 || placingOrder) return
 
-    const order = {
-      id: `ord-${Date.now()}`,
-      createdAt: new Date().toISOString(),
-      ...details,
-      studentUid: user.uid,
-      lines: cart.map((line) => ({
-        ...line,
-        item: { ...line.item }
-      })),
-      total
+    if (
+      cart.some(
+        (line) =>
+          !line.item.vendorId ||
+          !line.item.vendorName
+      )
+    ) {
+      alert('Vendor information is missing.')
+      return
     }
 
-    setOrders((prev) => [order, ...prev])
-    setLastOrder(order)
-    setCart([])
+    setPlacingOrder(true)
 
-    navigate('/done')
+    try {
+      const total = cart.reduce(
+        (sum, line) =>
+          sum + line.item.price * line.qty,
+        0
+      )
+
+      // Save orders to Firestore
+      await placeOrders(user, cart, details)
+
+      // Save confirmation information
+      setLastOrder({
+        ...details,
+        studentUid: user.uid,
+        total
+      })
+
+      // Clear shopping cart
+      setCart([])
+
+      // Navigate to confirmation page
+      navigate('/done')
+
+    } catch (err) {
+      console.error(err)
+
+      alert(
+        'Failed to place order: ' + err.message
+      )
+    } finally {
+      setPlacingOrder(false)
+    }
   }
-
-  // Show only current student's orders
-  const myOrders = orders.filter(
-    (order) => order.studentUid === user?.uid
-  )
 
   // Vendor and menu page
   let menuContent
@@ -193,11 +192,7 @@ function App() {
     menuContent = (
       <ErrorMessage
         message={error}
-        onRetry={() => {
-          setLoading(true)
-          setError(null)
-          setReloadKey((k) => k + 1)
-        }}
+        onRetry={reload}
       />
     )
 
@@ -223,22 +218,41 @@ function App() {
           </div>
         </section>
 
-        {selectedVendor && (
+        {menuError ? (
+          <p role="alert">{menuError}</p>
+
+        ) : menuLoading ? (
+          <Loading />
+
+        ) : selectedVendor && (
           <section>
             <h2 className="section-title">
               Menu: {selectedVendor.name}
             </h2>
 
             <MenuList
-              items={selectedVendor.menu}
+              items={menu.map((item) => ({
+                ...item,
+                vendorId: selectedVendorId,
+                vendorName: selectedVendor.name
+              }))}
               onAdd={handleAddToCart}
               onView={addRecentlyViewed}
             />
           </section>
         )}
-         {user && (
-          <RecentlyViewed items={recentItems} />
-        )}
+
+        {user && (
+  <>
+    {recentError && (
+      <p className="field-error" role="alert">
+        {recentError}
+      </p>
+    )}
+
+    <RecentlyViewed items={recentItems} />
+  </>
+)}
       </>
     )
   }
@@ -278,6 +292,15 @@ function App() {
             }
           />
 
+          {/* Development seed page */}
+
+          {import.meta.env.DEV && (
+            <Route
+              path="/seed"
+              element={<SeedPage />}
+            />
+          )}
+
           <Route
             path="/register"
             element={
@@ -311,7 +334,15 @@ function App() {
             <Route
               path="/orders"
               element={
-                <OrderHistory orders={myOrders} />
+                ordersLoading ? (
+                  <Loading />
+                ) : ordersError ? (
+                  <p role="alert">
+                    {ordersError}
+                  </p>
+                ) : (
+                  <OrderHistory orders={myOrders} />
+                )
               }
             />
 

@@ -1,39 +1,81 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+
+import {
+  subscribeToRecent,
+  saveRecentItem
+} from '../services/recent.js'
 
 export function useRecentlyViewed(uid) {
-  const [revision, setRevision] = useState(0)
+  const [state, setState] = useState(null)
 
-  const key = uid ? `ce-recent-${uid}` : null
+  useEffect(() => {
+    if (!uid) return
 
-  function readItems() {
-    if (!key) return []
+    setState({
+      uid,
+      items: [],
+      error: null
+    })
+
+    const unsubscribe = subscribeToRecent(
+      uid,
+
+      (items) => {
+        setState({
+          uid,
+          items,
+          error: null
+        })
+      },
+
+      (err) => {
+        console.error(err)
+
+        setState({
+          uid,
+          items: [],
+          error: err.message
+        })
+      }
+    )
+
+    return unsubscribe
+
+  }, [uid])
+
+  async function addRecentlyViewed(item) {
+    if (!uid) return
 
     try {
-      const saved = JSON.parse(localStorage.getItem(key) || '[]')
-      return Array.isArray(saved) ? saved : []
-    } catch {
-      return []
+      await saveRecentItem(uid, item)
+
+    } catch (err) {
+      console.error(
+        'Failed to save recently viewed item:',
+        err
+      )
+
+      setState((previous) => ({
+        uid,
+        items: previous?.uid === uid
+          ? previous.items
+          : [],
+        error: err.message
+      }))
     }
   }
 
-  const recentItems = readItems()
-
-  function addRecentlyViewed(item) {
-    if (!key) return
-
-    const updated = [
-      item,
-      ...readItems().filter(
-        (previous) => previous.id !== item.id
-      )
-    ].slice(0, 5)
-
-    localStorage.setItem(key, JSON.stringify(updated))
-    setRevision((previous) => previous + 1)
-  }
-
   return {
-    recentItems,
+    recentItems:
+      uid && state?.uid === uid
+        ? state.items
+        : [],
+
+    recentError:
+      uid && state?.uid === uid
+        ? state.error
+        : null,
+
     addRecentlyViewed
   }
 }

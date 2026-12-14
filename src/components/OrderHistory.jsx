@@ -1,40 +1,69 @@
+import OrderActions from './OrderActions.jsx'
 
 function OrderHistory({ orders }) {
   return (
     <section>
-      <h2 className="section-title">Order History</h2>
+      <h2 className="section-title">
+        Order History
+      </h2>
 
       {orders.length === 0 ? (
         <p className="muted">No orders yet.</p>
       ) : (
         <div className="history-list">
+
           {orders.map((order) => (
             <div className="card" key={order.id}>
-              <h3>Order #{order.id}</h3>
+
+              <h3>{order.vendorName}</h3>
+
+              <p>Order #{order.id}</p>
 
               <p>
-                Date: {new Date(order.createdAt).toLocaleString()}
+                Date: {
+                  order.createdAt?.toDate
+                    ? order.createdAt
+                        .toDate()
+                        .toLocaleString()
+                    : 'Processing...'
+                }
               </p>
 
-              <p>Name: {order.name}</p>
+              <p>Name: {order.studentName}</p>
               <p>Mahallah: {order.mahallah}</p>
               <p>Pickup: {order.pickupTime}</p>
+
+              <p>
+                Status: <strong>{order.status}</strong>
+              </p>
 
               <h4>Items Ordered</h4>
 
               <ul>
-                {order.lines.map((line) => (
-                  <li key={line.item.id}>
-                    {line.item.name} x {line.qty}
+                {order.items.map((item) => (
+                  <li key={item.itemId}>
+                    {item.name} x {item.qty}
                     {' - RM '}
-                    {(line.item.price * line.qty).toFixed(2)}
+                    {(item.price * item.qty).toFixed(2)}
                   </li>
                 ))}
               </ul>
 
-              <h3>Total: RM {order.total.toFixed(2)}</h3>
+              <h3>
+                Total: RM {order.total.toFixed(2)}
+              </h3>
+
+              {/* Allow changes only while Received */}
+              {order.status === 'Received' && (
+                <OrderActions
+                  key={`${order.id}-${order.pickupTime}`}
+                  order={order}
+                />
+              )}
+
             </div>
           ))}
+
         </div>
       )}
     </section>
