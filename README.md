@@ -1,3 +1,54 @@
+# CampusEats
+
+CampusEats is a campus food ordering application developed using React, Vite and Firebase.
+
+## Live Application
+
+[INSERT YOUR FIREBASE HOSTING URL]
+
+## Student Information
+
+- Name: Muhammad Faris
+- Matric Number: 2417109
+- Course: BICS 3301 Cross-Platform Software Development
+- Personal Feature: Recently Viewed Items
+
+## Technologies Used
+
+- React.js
+- Vite
+- JavaScript
+- Firebase Authentication
+- Cloud Firestore
+- Firebase Hosting
+- React Router
+- Vitest
+- React Testing Library
+
+## Running the Application
+
+```bash
+npm install
+npm run dev
+```
+
+## Running Automated Tests
+
+```bash
+npm run test:run
+```
+
+## Production Build
+
+```bash
+npm run build
+```
+# CampusEats
+
+
+## Live Application
+
+https://campuseats-2417109.web.app/login
 # React + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.

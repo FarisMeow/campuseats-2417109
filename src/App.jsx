@@ -1,4 +1,12 @@
-import { useEffect, useState } from 'react'
+import {
+  useEffect,
+  useState,
+  useCallback,
+  useMemo,
+  lazy,
+  Suspense
+} from 'react'
+
 import {
   Routes,
   Route,
@@ -24,15 +32,25 @@ import './App.css'
 
 import RecentlyViewed from './components/RecentlyViewed.jsx'
 import { useRecentlyViewed } from './hooks/useRecentlyViewed.js'
-import SeedPage from './pages/SeedPage.jsx'
 import { useVendors } from './hooks/useVendors.js'
 import { useVendor } from './hooks/useVendor.js'
 import { placeOrders } from './services/orders.js'
 import { useOrders } from './hooks/useOrders.js'
 import BecomeVendorPage from './pages/BecomeVendorPage.jsx'
-import AdminPage from './pages/AdminPage.jsx'
 import RoleRoute from './components/RoleRoute.jsx'
-import DashboardPage from './pages/DashboardPage.jsx'
+
+// Week 8 - Lazy loading
+const SeedPage = lazy(
+  () => import('./pages/SeedPage.jsx')
+)
+
+const AdminPage = lazy(
+  () => import('./pages/AdminPage.jsx')
+)
+
+const DashboardPage = lazy(
+  () => import('./pages/DashboardPage.jsx')
+)
 
 function App() {
   const { user } = useAuth()
@@ -40,11 +58,11 @@ function App() {
   const location = useLocation()
 
   // Recently viewed items
-const {
-  recentItems,
-  recentError,
-  addRecentlyViewed
-} = useRecentlyViewed(user?.uid)
+  const {
+    recentItems,
+    recentError,
+    addRecentlyViewed
+  } = useRecentlyViewed(user?.uid)
 
   // Retrieve vendors from Firestore
   const {
@@ -85,8 +103,23 @@ const {
     error: menuError
   } = useVendor(selectedVendorId)
 
-  // Add item to cart
-  function handleAddToCart(item) {
+  // Week 8 - Optimize menu items
+  const menuItems = useMemo(() => {
+    return menu.map((item) => ({
+      ...item,
+      vendorId: selectedVendorId,
+      vendorName: selectedVendor?.name,
+      vendorOwnerUid: selectedVendor?.ownerUid ?? null
+    }))
+  }, [
+    menu,
+    selectedVendorId,
+    selectedVendor?.name,
+    selectedVendor?.ownerUid
+  ])
+
+  // Week 8 - Optimize add item to cart
+  const handleAddToCart = useCallback((item) => {
     setCart((prev) => {
       const existing = prev.find(
         (line) => line.item.id === item.id
@@ -102,33 +135,45 @@ const {
 
       return [...prev, { item, qty: 1 }]
     })
-  }
+  }, [setCart])
 
-  // Change item quantity
-  function handleChangeQty(itemId, delta) {
-    setCart((prev) =>
-      prev
-        .map((line) =>
-          line.item.id === itemId
-            ? { ...line, qty: line.qty + delta }
-            : line
-        )
-        .filter((line) => line.qty > 0)
-    )
-  }
-
-  // Remove item from cart
-  function handleRemove(itemId) {
-    setCart((prev) =>
-      prev.filter((line) => line.item.id !== itemId)
-    )
-  }
-
-  // Calculate cart quantity
-  const cartCount = cart.reduce(
-    (sum, line) => sum + line.qty,
-    0
+  // Week 8 - Optimize change item quantity
+  const handleChangeQty = useCallback(
+    (itemId, delta) => {
+      setCart((prev) =>
+        prev
+          .map((line) =>
+            line.item.id === itemId
+              ? { ...line, qty: line.qty + delta }
+              : line
+          )
+          .filter((line) => line.qty > 0)
+      )
+    },
+    [setCart]
   )
+
+  // Week 8 - Optimize remove item
+  const handleRemove = useCallback((itemId) => {
+    setCart((prev) =>
+      prev.filter(
+        (line) => line.item.id !== itemId
+      )
+    )
+  }, [setCart])
+
+  // Week 8 - Clear shopping cart
+  const clearCart = useCallback(() => {
+    setCart([])
+  }, [setCart])
+
+  // Week 8 - Optimize cart quantity calculation
+  const cartCount = useMemo(() => {
+    return cart.reduce(
+      (sum, line) => sum + line.qty,
+      0
+    )
+  }, [cart])
 
   // Place order in Firestore
   async function handlePlaceOrder(details) {
@@ -170,7 +215,7 @@ const {
       })
 
       // Clear shopping cart
-      setCart([])
+      clearCart()
 
       // Navigate to confirmation page
       navigate('/done')
@@ -234,30 +279,25 @@ const {
               Menu: {selectedVendor.name}
             </h2>
 
-          <MenuList
-  items={menu.map((item) => ({
-    ...item,
-    vendorId: selectedVendorId,
-    vendorName: selectedVendor.name,
-    vendorOwnerUid: selectedVendor.ownerUid ?? null
-  }))}
-  onAdd={handleAddToCart}
-  onView={addRecentlyViewed}
-/>
+            <MenuList
+              items={menuItems}
+              onAdd={handleAddToCart}
+              onView={addRecentlyViewed}
+            />
           </section>
         )}
 
         {user && (
-  <>
-    {recentError && (
-      <p className="field-error" role="alert">
-        {recentError}
-      </p>
-    )}
+          <>
+            {recentError && (
+              <p className="field-error" role="alert">
+                {recentError}
+              </p>
+            )}
 
-    <RecentlyViewed items={recentItems} />
-  </>
-)}
+            <RecentlyViewed items={recentItems} />
+          </>
+        )}
       </>
     )
   }
@@ -274,156 +314,168 @@ const {
       <Header cartCount={cartCount} />
 
       <main className="container">
-        <Routes>
 
-          {/* Public pages */}
+        {/* Week 8 - Suspense for lazy loading */}
+        <Suspense fallback={<Loading />}>
 
-          <Route
-            path="/"
-            element={menuContent}
-          />
+          <Routes>
 
-          <Route
-            path="/login"
-            element={
-              <LoginPage
-                onSuccess={handleAuthSuccess}
-                onShowRegister={() =>
-                  navigate('/register', {
-                    state: location.state
-                  })
-                }
-              />
-            }
-          />
-
-          {/* Development seed page */}
-
-        {import.meta.env.DEV && (
-  <Route element={<RoleRoute roles={['admin']} />}>
-
-    <Route
-      path="/seed"
-      element={<SeedPage />}
-    />
-
-  </Route>
-)}
-
-          <Route
-            path="/register"
-            element={
-              <RegisterPage
-                onSuccess={handleAuthSuccess}
-                onShowLogin={() =>
-                  navigate('/login', {
-                    state: location.state
-                  })
-                }
-              />
-            }
-          />
-
-          {/* Protected pages */}
-
-          <Route element={<ProtectedRoute />}>
-          <Route
-  path="/become-vendor"
-  element={<BecomeVendorPage />}
-/>
+            {/* Public pages */}
 
             <Route
-              path="/cart"
+              path="/"
+              element={menuContent}
+            />
+
+            <Route
+              path="/login"
               element={
-                <CartPage
-                  cart={cart}
-                  onChangeQty={handleChangeQty}
-                  onRemove={handleRemove}
-                  onPlaceOrder={handlePlaceOrder}
+                <LoginPage
+                  onSuccess={handleAuthSuccess}
+                  onShowRegister={() =>
+                    navigate('/register', {
+                      state: location.state
+                    })
+                  }
                 />
               }
             />
 
+            {/* Development seed page */}
+
+            {import.meta.env.DEV && (
+              <Route
+                element={<RoleRoute roles={['admin']} />}
+              >
+                <Route
+                  path="/seed"
+                  element={<SeedPage />}
+                />
+              </Route>
+            )}
+
             <Route
-              path="/orders"
+              path="/register"
               element={
-                ordersLoading ? (
-                  <Loading />
-                ) : ordersError ? (
-                  <p role="alert">
-                    {ordersError}
-                  </p>
-                ) : (
-                  <OrderHistory orders={myOrders} />
-                )
+                <RegisterPage
+                  onSuccess={handleAuthSuccess}
+                  onShowLogin={() =>
+                    navigate('/login', {
+                      state: location.state
+                    })
+                  }
+                />
               }
             />
 
+            {/* Protected pages */}
+
+            <Route element={<ProtectedRoute />}>
+
+              <Route
+                path="/become-vendor"
+                element={<BecomeVendorPage />}
+              />
+
+              <Route
+                path="/cart"
+                element={
+                  <CartPage
+                    cart={cart}
+                    onChangeQty={handleChangeQty}
+                    onRemove={handleRemove}
+                    onPlaceOrder={handlePlaceOrder}
+                  />
+                }
+              />
+
+              <Route
+                path="/orders"
+                element={
+                  ordersLoading ? (
+                    <Loading />
+                  ) : ordersError ? (
+                    <p role="alert">
+                      {ordersError}
+                    </p>
+                  ) : (
+                    <OrderHistory orders={myOrders} />
+                  )
+                }
+              />
+
+              <Route
+                path="/done"
+                element={
+                  lastOrder &&
+                  lastOrder.studentUid === user?.uid ? (
+                    <section className="card">
+                      <h2>Order placed!</h2>
+
+                      <p>
+                        Thank you, {lastOrder.name}.
+                      </p>
+
+                      <p>
+                        Pickup time: {lastOrder.pickupTime}
+                      </p>
+
+                      <p>
+                        Mahallah: {lastOrder.mahallah}
+                      </p>
+
+                      <p>
+                        Total: RM {lastOrder.total.toFixed(2)}
+                      </p>
+
+                      <button
+                        className="btn"
+                        onClick={() => navigate('/')}
+                      >
+                        Back to menus
+                      </button>
+                    </section>
+                  ) : (
+                    <Navigate to="/orders" replace />
+                  )
+                }
+              />
+
+            </Route>
+
+            {/* Vendor-only pages */}
+
             <Route
-              path="/done"
-              element={
-                lastOrder &&
-                lastOrder.studentUid === user?.uid ? (
-                  <section className="card">
-                    <h2>Order placed!</h2>
+              element={<RoleRoute roles={['vendor']} />}
+            >
+              <Route
+                path="/dashboard"
+                element={<DashboardPage />}
+              />
+            </Route>
 
-                    <p>
-                      Thank you, {lastOrder.name}.
-                    </p>
+            {/* Admin-only pages */}
 
-                    <p>
-                      Pickup time: {lastOrder.pickupTime}
-                    </p>
+            <Route
+              element={<RoleRoute roles={['admin']} />}
+            >
+              <Route
+                path="/admin"
+                element={<AdminPage />}
+              />
+            </Route>
 
-                    <p>
-                      Mahallah: {lastOrder.mahallah}
-                    </p>
+            {/* Unknown pages */}
 
-                    <p>
-                      Total: RM {lastOrder.total.toFixed(2)}
-                    </p>
-
-                    <button
-                      className="btn"
-                      onClick={() => navigate('/')}
-                    >
-                      Back to menus
-                    </button>
-                  </section>
-                ) : (
-                  <Navigate to="/orders" replace />
-                )
-              }
+            <Route
+              path="*"
+              element={<Navigate to="/" replace />}
             />
 
-          </Route>
-{/* Vendor-only pages */}
+          </Routes>
 
-<Route element={<RoleRoute roles={['vendor']} />}>
+        </Suspense>
 
-  <Route
-    path="/dashboard"
-    element={<DashboardPage />}
-  />
-
-</Route>
-{/* Admin-only pages */}
-<Route element={<RoleRoute roles={['admin']} />}>
-
-  <Route
-    path="/admin"
-    element={<AdminPage />}
-  />
-
-</Route>
-          {/* Unknown pages */}
-
-          <Route
-            path="*"
-            element={<Navigate to="/" replace />}
-          />
-
-        </Routes>
       </main>
 
       <Footer />

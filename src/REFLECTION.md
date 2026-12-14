@@ -60,3 +60,17 @@ During development, I encountered a blank screen caused by accessing the role va
 I also encountered a Firestore permission-denied error because the users collection rule was incorrectly nested inside the vendors collection rule. I corrected the rule structure by moving the users collection rule to the appropriate level.
 
 The optional menu photo feature was skipped because it was not required for the Week 7 assessment.
+
+## Week 8 – Reflection
+
+### Question 1: List your tests, what they check, and what bugs they would catch.
+
+I created automated tests using Vitest and React Testing Library to check important functionality in CampusEats. The checkout validation tests help identify invalid or missing customer information before an order is submitted. The menu component tests check whether food information and user interactions work correctly. The protected route tests help identify problems with access control in the React interface. For my personal feature, I created tests to ensure that Recently Viewed items do not contain duplicates, display the newest item first, and retain a maximum of five items. These tests help detect unexpected behaviour when changes are made to the application.
+
+### Question 2: Explain your deployment process, live URL, and a deployment problem you encountered.
+
+I used Firebase Hosting to make CampusEats accessible online. I prepared the production version of the application using the npm run build command. I used Firebase deployment commands to upload the application to Firebase Hosting. My live application URL is [INSERT YOUR LIVE FIREBASE URL]. One problem I encountered during deployment was [DESCRIBE YOUR ACTUAL DEPLOYMENT PROBLEM]. I resolved this problem by [DESCRIBE YOUR ACTUAL SOLUTION].
+
+### Question 3: What is one decision from Weeks 5–8 that you would make differently?
+
+If I were to develop CampusEats again, I would introduce automated testing earlier in the development process. During development, I encountered several errors involving imports, Firebase permissions and component logic. Introducing tests earlier could help identify some of these problems before additional features are implemented. I would also separate reusable calculations from React components and Firebase services from the beginning. This would make the application easier to maintain, debug and improve. Overall, I learned that organizing and testing code throughout development is important for building a reliable application.

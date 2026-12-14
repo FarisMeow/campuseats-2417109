@@ -90,3 +90,25 @@ One issue encountered while following AI-assisted instructions was the incorrect
 ### Learning Outcome
 
 Through this lab, I learned how Firebase Authentication and Firestore Security Rules work together to protect application data. I also learned that hiding interface elements is not sufficient to enforce security. Database permissions must be implemented and tested separately.
+
+## Week 8 – Performance, Testing and Firebase Hosting
+
+### AI Tool Used
+ChatGPT
+
+### What I Asked
+- Guidance on improving React application performance.
+- Assistance with setting up Vitest and React Testing Library.
+- Help with checkout validation and automated testing.
+- Guidance on deploying CampusEats using Firebase Hosting.
+- Assistance with extracting the Recently Viewed feature logic into a pure function.
+- Help identifying and resolving JavaScript errors.
+
+### What I Kept or Changed
+I adapted the suggested code to match my existing CampusEats project structure. I moved the Recently Viewed calculation into `features.js` while preserving the existing Firebase transaction and real-time subscription. I also corrected the checkout validation and reviewed the suggested testing code.
+
+### One Problem Encountered
+The instructions for importing the `updateRecentlyViewed` function were initially unclear to me. I accidentally added the import inside `features.js`, causing a duplicate declaration error. I resolved the problem by removing the unnecessary import and keeping it inside `recent.js`.
+
+### What I Learned
+I learned how pure functions make application logic easier to test, how automated testing helps identify errors, and how separating responsibilities between files improves code maintainability.

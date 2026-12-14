@@ -1,4 +1,8 @@
-function MenuItemCard({ item, onAdd, onView }) {
+import { useState, memo } from 'react'
+
+function MenuItemCard({ item, onAdd }) {
+  const [isHovered, setIsHovered] = useState(false)
+
   return (
     <article className="card menu-card">
       <div className="thumb" aria-hidden="true">
@@ -11,23 +15,7 @@ function MenuItemCard({ item, onAdd, onView }) {
 
       <p className="muted">{item.description}</p>
 
-      <p className="price">
-        RM {item.price.toFixed(2)}
-      </p>
-
-      <button
-        className="btn"
-        type="button"
-        onClick={() => {
-          onView?.(item)
-
-          alert(
-            `${item.name}\n\n${item.description}\n\nPrice: RM ${item.price.toFixed(2)}`
-          )
-        }}
-      >
-        View Details
-      </button>
+      <p className="price">RM {item.price.toFixed(2)}</p>
 
       <button
         className="btn"
@@ -40,4 +28,4 @@ function MenuItemCard({ item, onAdd, onView }) {
   )
 }
 
-export default MenuItemCard
+export default memo(MenuItemCard)
