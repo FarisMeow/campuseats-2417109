@@ -29,6 +29,10 @@ import { useVendors } from './hooks/useVendors.js'
 import { useVendor } from './hooks/useVendor.js'
 import { placeOrders } from './services/orders.js'
 import { useOrders } from './hooks/useOrders.js'
+import BecomeVendorPage from './pages/BecomeVendorPage.jsx'
+import AdminPage from './pages/AdminPage.jsx'
+import RoleRoute from './components/RoleRoute.jsx'
+import DashboardPage from './pages/DashboardPage.jsx'
 
 function App() {
   const { user } = useAuth()
@@ -230,15 +234,16 @@ const {
               Menu: {selectedVendor.name}
             </h2>
 
-            <MenuList
-              items={menu.map((item) => ({
-                ...item,
-                vendorId: selectedVendorId,
-                vendorName: selectedVendor.name
-              }))}
-              onAdd={handleAddToCart}
-              onView={addRecentlyViewed}
-            />
+          <MenuList
+  items={menu.map((item) => ({
+    ...item,
+    vendorId: selectedVendorId,
+    vendorName: selectedVendor.name,
+    vendorOwnerUid: selectedVendor.ownerUid ?? null
+  }))}
+  onAdd={handleAddToCart}
+  onView={addRecentlyViewed}
+/>
           </section>
         )}
 
@@ -294,12 +299,16 @@ const {
 
           {/* Development seed page */}
 
-          {import.meta.env.DEV && (
-            <Route
-              path="/seed"
-              element={<SeedPage />}
-            />
-          )}
+        {import.meta.env.DEV && (
+  <Route element={<RoleRoute roles={['admin']} />}>
+
+    <Route
+      path="/seed"
+      element={<SeedPage />}
+    />
+
+  </Route>
+)}
 
           <Route
             path="/register"
@@ -318,6 +327,10 @@ const {
           {/* Protected pages */}
 
           <Route element={<ProtectedRoute />}>
+          <Route
+  path="/become-vendor"
+  element={<BecomeVendorPage />}
+/>
 
             <Route
               path="/cart"
@@ -384,7 +397,25 @@ const {
             />
 
           </Route>
+{/* Vendor-only pages */}
 
+<Route element={<RoleRoute roles={['vendor']} />}>
+
+  <Route
+    path="/dashboard"
+    element={<DashboardPage />}
+  />
+
+</Route>
+{/* Admin-only pages */}
+<Route element={<RoleRoute roles={['admin']} />}>
+
+  <Route
+    path="/admin"
+    element={<AdminPage />}
+  />
+
+</Route>
           {/* Unknown pages */}
 
           <Route

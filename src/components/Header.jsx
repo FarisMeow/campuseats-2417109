@@ -1,81 +1,99 @@
-import { useNavigate } from 'react-router'
+import { NavLink, useNavigate } from 'react-router'
 import { useAuth } from '../hooks/useAuth.js'
-import { signOut } from 'firebase/auth'
-import { auth } from '../firebase.js'
 
-function Header({ cartCount }) {
-  const { user, loading } = useAuth()
+function Header({ cartCount = 0 }) {
+  const { user, role, logout } = useAuth()
   const navigate = useNavigate()
 
- async function handleLogout() {
-  try {
-    const uid = user?.uid
-
-    await signOut(auth)
-
-    if (uid) {
-      localStorage.removeItem(`ce-recent-${uid}`)
+  async function handleLogout() {
+    try {
+      await logout()
+      navigate('/login')
+    } catch (err) {
+      console.error(err)
     }
-
-    navigate('/')
-  } catch (error) {
-    alert(error.message)
   }
-}
 
   return (
-    <header className="header">
-      <h1 className="logo">CampusEats</h1>
+    <header className="campus-header">
 
-      <nav className="nav">
-        <button
-          type="button"
-          className="link"
-          onClick={() => navigate('/')}
-        >
-          Vendors
-        </button>
+      <div className="campus-header-inner">
 
-        <button
-          type="button"
-          className="link cart"
-          onClick={() => navigate('/cart')}
-        >
-          Cart <span className="badge">{cartCount}</span>
-        </button>
+        <NavLink to="/" className="campus-brand">
+          CampusEats
+        </NavLink>
 
-        <button
-          type="button"
-          className="link"
-          onClick={() => navigate('/orders')}
-        >
-          Order History
-        </button>
+        <nav className="campus-nav">
 
-        {!loading && (
-          user ? (
+          <NavLink to="/" end>
+            Vendors
+          </NavLink>
+
+          {user && (
             <>
-              <span>
+              <NavLink to="/orders">
+                My Orders
+              </NavLink>
+
+              <NavLink to="/cart">
+                Cart ({cartCount})
+              </NavLink>
+            </>
+          )}
+
+          {role === 'student' && (
+            <NavLink to="/become-vendor">
+              Sell food
+            </NavLink>
+          )}
+
+          {role === 'vendor' && (
+            <NavLink to="/dashboard">
+              Dashboard
+            </NavLink>
+          )}
+
+          {role === 'admin' && (
+            <NavLink to="/admin">
+              Admin
+            </NavLink>
+          )}
+
+        </nav>
+
+        <div className="campus-auth">
+
+          {user ? (
+            <>
+              <span className="campus-user">
                 Hi, {user.displayName || user.email}
+                {' '}({role || 'Loading...'})
               </span>
 
               <button
-                className="btn"
+                type="button"
+                className="campus-logout"
                 onClick={handleLogout}
               >
-                Log out
+                Logout
               </button>
             </>
           ) : (
-            <button
-              className="btn"
-              onClick={() => navigate('/login')}
-            >
-              Log in
-            </button>
-          )
-        )}
-      </nav>
+            <>
+              <NavLink to="/login">
+                Login
+              </NavLink>
+
+              <NavLink to="/register">
+                Register
+              </NavLink>
+            </>
+          )}
+
+        </div>
+
+      </div>
+
     </header>
   )
 }

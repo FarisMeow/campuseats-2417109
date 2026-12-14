@@ -139,3 +139,102 @@
   font-size: 16px;
   margin-top: 12px;
 }
+/* Week 7 - CampusEats Header */
+
+.campus-header {
+  background-color: #065f5b;
+  color: white;
+  width: 100%;
+  padding: 16px 0;
+  position: relative;
+  z-index: 10;
+}
+
+.campus-header-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.campus-brand {
+  color: white;
+  font-size: 24px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.campus-nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.campus-nav a,
+.campus-auth a {
+  color: white;
+  text-decoration: none;
+  font-size: 15px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.campus-nav a:hover,
+.campus-auth a:hover {
+  background-color: rgba(255, 255, 255, 0.15);
+}
+
+.campus-nav a.active {
+  background-color: rgba(255, 255, 255, 0.2);
+  font-weight: 600;
+}
+
+.campus-auth {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.campus-user {
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.campus-logout {
+  background-color: white;
+  color: #065f5b;
+  border: none;
+  border-radius: 6px;
+  padding: 9px 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.campus-logout:hover {
+  background-color: #e2e8f0;
+}
+
+@media (max-width: 768px) {
+  .campus-header-inner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .campus-nav {
+    gap: 6px;
+  }
+
+  .campus-auth {
+    width: 100%;
+  }
+}
