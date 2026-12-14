@@ -6,6 +6,7 @@ import {
 } from 'firebase/firestore'
 
 import { db } from '../firebase.js'
+import { updateRecentlyViewed } from '../features.js'
 
 // Subscribe to recently viewed items
 export function subscribeToRecent(uid, onData, onError) {
@@ -48,18 +49,11 @@ export async function saveRecentItem(uid, item) {
       ? snapshot.data().items ?? []
       : []
 
-    // Remove duplicate items
-    const filteredItems = currentItems.filter(
-      (existing) =>
-        existing.id !== newItem.id ||
-        existing.vendorId !== newItem.vendorId
+    // Week 8 - Use pure function
+    const updatedItems = updateRecentlyViewed(
+      currentItems,
+      newItem
     )
-
-    // Newest item first, maximum five items
-    const updatedItems = [
-      newItem,
-      ...filteredItems
-    ].slice(0, 5)
 
     transaction.set(ref, {
       items: updatedItems,
