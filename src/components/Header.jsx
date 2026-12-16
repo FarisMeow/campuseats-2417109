@@ -41,17 +41,29 @@ function Header({ cartCount = 0 }) {
             </>
           )}
 
+          {/* Student navigation */}
+
           {role === 'student' && (
             <NavLink to="/become-vendor">
               Sell food
             </NavLink>
           )}
 
+          {/* Vendor navigation */}
+
           {role === 'vendor' && (
-            <NavLink to="/dashboard">
-              Dashboard
-            </NavLink>
+            <>
+              <NavLink to="/dashboard">
+                Dashboard
+              </NavLink>
+
+              <NavLink to="/manage-shop">
+                Manage Shop
+              </NavLink>
+            </>
           )}
+
+          {/* Admin navigation */}
 
           {role === 'admin' && (
             <NavLink to="/admin">

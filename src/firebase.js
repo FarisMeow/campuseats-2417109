@@ -4,12 +4,12 @@ import { getAuth } from 'firebase/auth'
 import { getFirestore } from 'firebase/firestore'
 
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID,
+    apiKey: "AIzaSyCTpIK3O_R4JgDsL_5IFqXhVicnFtAXuLQ",
+  authDomain: "campuseats-feature-test.firebaseapp.com",
+  projectId: "campuseats-feature-test",
+  storageBucket: "campuseats-feature-test.firebasestorage.app",
+  messagingSenderId: "346680307203",
+  appId: "1:346680307203:web:1fe6660ccd9025a128a836"
 }
 
 export const app = initializeApp(firebaseConfig)

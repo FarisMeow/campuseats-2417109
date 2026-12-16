@@ -39,6 +39,9 @@ import { useOrders } from './hooks/useOrders.js'
 import BecomeVendorPage from './pages/BecomeVendorPage.jsx'
 import RoleRoute from './components/RoleRoute.jsx'
 
+// Opening Hours and Sold Out Feature
+import OpeningHoursPage from './features/opening-hours/OpeningHoursPage.jsx'
+
 // Week 8 - Lazy loading
 const SeedPage = lazy(
   () => import('./pages/SeedPage.jsx')
@@ -103,7 +106,7 @@ function App() {
     error: menuError
   } = useVendor(selectedVendorId)
 
-  // Week 8 - Optimize menu items
+  // Optimize menu items
   const menuItems = useMemo(() => {
     return menu.map((item) => ({
       ...item,
@@ -118,7 +121,7 @@ function App() {
     selectedVendor?.ownerUid
   ])
 
-  // Week 8 - Optimize add item to cart
+  // Add item to cart
   const handleAddToCart = useCallback((item) => {
     setCart((prev) => {
       const existing = prev.find(
@@ -137,7 +140,7 @@ function App() {
     })
   }, [setCart])
 
-  // Week 8 - Optimize change item quantity
+  // Change item quantity
   const handleChangeQty = useCallback(
     (itemId, delta) => {
       setCart((prev) =>
@@ -153,7 +156,7 @@ function App() {
     [setCart]
   )
 
-  // Week 8 - Optimize remove item
+  // Remove item
   const handleRemove = useCallback((itemId) => {
     setCart((prev) =>
       prev.filter(
@@ -162,12 +165,12 @@ function App() {
     )
   }, [setCart])
 
-  // Week 8 - Clear shopping cart
+  // Clear shopping cart
   const clearCart = useCallback(() => {
     setCart([])
   }, [setCart])
 
-  // Week 8 - Optimize cart quantity calculation
+  // Calculate cart quantity
   const cartCount = useMemo(() => {
     return cart.reduce(
       (sum, line) => sum + line.qty,
@@ -315,7 +318,6 @@ function App() {
 
       <main className="container">
 
-        {/* Week 8 - Suspense for lazy loading */}
         <Suspense fallback={<Loading />}>
 
           <Routes>
@@ -341,19 +343,6 @@ function App() {
               }
             />
 
-            {/* Development seed page */}
-
-            {import.meta.env.DEV && (
-              <Route
-                element={<RoleRoute roles={['admin']} />}
-              >
-                <Route
-                  path="/seed"
-                  element={<SeedPage />}
-                />
-              </Route>
-            )}
-
             <Route
               path="/register"
               element={
@@ -367,6 +356,19 @@ function App() {
                 />
               }
             />
+
+            {/* Development seed page */}
+
+            {import.meta.env.DEV && (
+              <Route
+                element={<RoleRoute roles={['admin']} />}
+              >
+                <Route
+                  path="/seed"
+                  element={<SeedPage />}
+                />
+              </Route>
+            )}
 
             {/* Protected pages */}
 
@@ -410,6 +412,7 @@ function App() {
                   lastOrder &&
                   lastOrder.studentUid === user?.uid ? (
                     <section className="card">
+
                       <h2>Order placed!</h2>
 
                       <p>
@@ -434,6 +437,7 @@ function App() {
                       >
                         Back to menus
                       </button>
+
                     </section>
                   ) : (
                     <Navigate to="/orders" replace />
@@ -448,10 +452,23 @@ function App() {
             <Route
               element={<RoleRoute roles={['vendor']} />}
             >
+
               <Route
                 path="/dashboard"
                 element={<DashboardPage />}
               />
+
+              {/* Opening Hours and Sold Out Feature */}
+
+              <Route
+                path="/manage-shop"
+                element={
+                  <OpeningHoursPage
+                    vendorId="2417109-test-shop"
+                  />
+                }
+              />
+
             </Route>
 
             {/* Admin-only pages */}
@@ -479,6 +496,7 @@ function App() {
       </main>
 
       <Footer />
+
     </>
   )
 }
